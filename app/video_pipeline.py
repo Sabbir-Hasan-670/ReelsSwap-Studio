@@ -72,8 +72,6 @@ def probe_video(video_path: Path) -> VideoInfo:
         frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
         duration_sec = round(frame_count / fps, 2) if frame_count > 0 else 0.0
     finally:
-        if char_cap is not None:
-            char_cap.release()
         cap.release()
 
     if width <= 0 or height <= 0:
