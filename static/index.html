@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>ReelsSwap Studio | Local AI Face Swap for FB &amp; Instagram</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a href="#studio-main" class="skip-link visually-hidden">Skip to studio controls</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">RS</span>
+        <div>
+          <h1>ReelsSwap Studio</h1>
+          <p class="subtitle">Local AI Face Swap &amp; Reels Formatter</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="gpu-pill" class="pill pill-neutral">Checking GPU...</span>
+        <span id="model-pill" class="pill pill-neutral">Checking Models...</span>
+        <button id="open-tips-btn" type="button" class="btn btn-ghost">FB / IG Tips</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="studio-main" class="studio-shell" tabindex="-1">
+    <section id="model-banner" class="card banner" hidden aria-labelledby="model-banner-title">
+      <div class="banner-row">
+        <div>
+          <h2 id="model-banner-title">One-Time AI Model Setup Required</h2>
+          <p class="muted">
+            InsightFace (<code>buffalo_l</code> + <code>inswapper_128.onnx</code>) ekbar download kore nile pore ar internet lagbe na.
+          </p>
+        </div>
+        <button id="prepare-models-btn" type="button" class="btn btn-primary">
+          Download &amp; Setup AI Models
+        </button>
+      </div>
+      <div id="prepare-progress-wrap" class="progress-wrap" hidden>
+        <label id="prepare-status-label" for="prepare-progress">Downloading models...</label>
+        <progress id="prepare-progress" max="100" value="0"></progress>
+      </div>
+    </section>
+
+    <div id="status-announcer" class="visually-hidden" role="status" aria-live="polite"></div>
+
+    <div class="studio-grid">
+      <div class="controls-col">
+        <!-- Step 1: Series Clip Upload & Trim -->
+        <section class="card" aria-labelledby="step1-heading">
+          <div class="card-head">
+            <span class="step-badge">1</span>
+            <h2 id="step1-heading">Series Video Clip</h2>
+          </div>
+
+          <div id="video-dropzone" class="dropzone">
+            <input
+              id="video-input"
+              type="file"
+              accept=".mp4,.mov,.mkv,.avi,.webm,.m4v,video/*"
+              class="file-input"
+            >
+            <label for="video-input" class="dropzone-label">
+              <strong>Click to choose</strong> or drag &amp; drop a series clip
+              <span class="muted">MP4, MOV, MKV, WebM supported</span>
+            </label>
+          </div>
+
+          <div id="video-meta" class="meta-bar" hidden>
+            <span id="video-filename" class="meta-name"></span>
+            <span id="video-specs" class="muted"></span>
+          </div>
+
+          <fieldset id="trim-controls" class="fieldset" disabled>
+            <legend>Clip Trim Range (seconds)</legend>
+            <div class="trim-grid">
+              <div class="field">
+                <label for="trim-start">Start (sec)</label>
+                <div class="input-with-btn">
+                  <input id="trim-start" type="number" min="0" step="0.1" value="0">
+                  <button id="set-in-btn" type="button" class="btn btn-small">Set In</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="trim-end">End (sec)</label>
+                <div class="input-with-btn">
+                  <input id="trim-end" type="number" min="0.5" step="0.1" value="10">
+                  <button id="set-out-btn" type="button" class="btn btn-small">Set Out</button>
+                </div>
+              </div>
+            </div>
+            <p class="hint">Tip: Scrub the video player on the right, then click <strong>Set In</strong> / <strong>Set Out</strong>.</p>
+          </fieldset>
+        </section>
+
+        <!-- Step 2: Replacement Face Photos (1 or 2 faces) -->
+        <section class="card" aria-labelledby="step2-heading">
+          <div class="card-head">
+            <span class="step-badge">2</span>
+            <h2 id="step2-heading">Replacement Face Photos (1 or 2)</h2>
+          </div>
+
+          <div class="dual-face-grid">
+            <div class="face-slot-card">
+              <div class="source-preview-box">
+                <img id="source-face-img-a" src="" alt="Replacement Face A preview" width="88" height="88" hidden>
+                <span id="source-face-placeholder-a" class="muted">Face A</span>
+              </div>
+              <div class="face-upload-controls">
+                <label for="face-input-a" class="btn btn-secondary btn-small upload-btn-label">
+                  Upload Face A
+                </label>
+                <input
+                  id="face-input-a"
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp,.bmp,image/*"
+                  class="visually-hidden"
+                  disabled
+                >
+                <p id="source-face-status-a" class="hint">Primary replacement face</p>
+              </div>
+            </div>
+
+            <div class="face-slot-card">
+              <div class="source-preview-box">
+                <img id="source-face-img-b" src="" alt="Replacement Face B preview" width="88" height="88" hidden>
+                <span id="source-face-placeholder-b" class="muted">Face B</span>
+              </div>
+              <div class="face-upload-controls">
+                <label for="face-input-b" class="btn btn-secondary btn-small upload-btn-label">
+                  Upload Face B (Optional)
+                </label>
+                <input
+                  id="face-input-b"
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp,.bmp,image/*"
+                  class="visually-hidden"
+                  disabled
+                >
+                <p id="source-face-status-b" class="hint">2nd person face (optional)</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Step 3: Target Character Selection -->
+        <section class="card" aria-labelledby="step3-heading">
+          <div class="card-head">
+            <span class="step-badge">3</span>
+            <h2 id="step3-heading">Target Character &amp; Quality</h2>
+          </div>
+
+          <div class="mode-row" role="radiogroup" aria-label="Target face selection mode">
+            <label class="radio-chip">
+              <input type="radio" name="target-mode" value="selected" checked>
+              <span>Pick Character</span>
+            </label>
+            <label class="radio-chip">
+              <input type="radio" name="target-mode" value="largest">
+              <span>Main / Largest Face</span>
+            </label>
+            <label class="radio-chip">
+              <input type="radio" name="target-mode" value="all">
+              <span>All Faces</span>
+            </label>
+            <label class="radio-chip">
+              <input type="radio" name="target-mode" value="none">
+              <span>Keep Original Faces</span>
+            </label>
+          </div>
+
+          <div id="scan-section" class="scan-section">
+            <button id="scan-faces-btn" type="button" class="btn btn-secondary" disabled>
+              Scan Characters in Clip
+            </button>
+            <p id="scan-hint" class="hint">
+              Detects actors inside your trimmed clip so you can pick who to replace.
+            </p>
+            <ul id="detected-faces-list" class="faces-grid" aria-label="Detected characters"></ul>
+          </div>
+
+          <div class="sliders-grid">
+            <div class="field">
+              <label for="blend-alpha">Swap Strength: <output id="blend-alpha-out" for="blend-alpha">100%</output></label>
+              <input id="blend-alpha" type="range" min="30" max="100" value="100">
+            </div>
+            <div class="field">
+              <label for="sharpen-amount">Face Crispness: <output id="sharpen-amount-out" for="sharpen-amount">25%</output></label>
+              <input id="sharpen-amount" type="range" min="0" max="80" value="25">
+            </div>
+          </div>
+
+          <label class="check-row" for="hd-restore-toggle">
+            <input id="hd-restore-toggle" type="checkbox" checked>
+            <span>HD Face Restoration (GFPGAN 512px — super crisp face, slightly slower)</span>
+          </label>
+        </section>
+
+        <!-- Step 3B: Extra Full-Body Character Compositor -->
+        <section class="card" aria-labelledby="extra-char-heading">
+          <div class="card-head">
+            <span class="step-badge">+</span>
+            <h2 id="extra-char-heading">Add Extra Full-Body Character (Scene / Dance)</h2>
+          </div>
+
+          <label class="check-row" for="extra-char-enabled">
+            <input id="extra-char-enabled" type="checkbox">
+            <span>Add an extra full-body Male/Female character into the video (AI removes background automatically)</span>
+          </label>
+
+          <div id="extra-char-body" class="scan-section" hidden>
+            <div class="face-slot-card">
+              <div class="face-upload-controls">
+                <label for="extra-char-input" class="btn btn-secondary btn-small upload-btn-label">
+                  Upload Character Clip or Photo
+                </label>
+                <input
+                  id="extra-char-input"
+                  type="file"
+                  accept=".mp4,.mov,.mkv,.avi,.webm,.m4v,.jpg,.jpeg,.png,.webp,.bmp,video/*,image/*"
+                  class="visually-hidden"
+                  disabled
+                >
+                <p id="extra-char-status" class="hint">
+                  Upload any Male/Female dance/acting clip or full-body photo (no green screen needed).
+                </p>
+              </div>
+            </div>
+
+            <div class="sliders-grid">
+              <div class="field">
+                <label for="extra-char-face-slot">Character's Face</label>
+                <select id="extra-char-face-slot">
+                  <option value="A" selected>Swap with Face A</option>
+                  <option value="B">Swap with Face B</option>
+                  <option value="none">Keep Character's Own Face</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="extra-char-enter">Enter Scene At (sec)</label>
+                <input id="extra-char-enter" type="number" min="0" step="0.5" value="0">
+              </div>
+            </div>
+
+            <div class="sliders-grid">
+              <div class="field">
+                <label for="extra-char-x">Position (Left ↔ Right): <output id="extra-char-x-out" for="extra-char-x">72%</output></label>
+                <input id="extra-char-x" type="range" min="15" max="85" value="72">
+              </div>
+              <div class="field">
+                <label for="extra-char-scale">Character Size: <output id="extra-char-scale-out" for="extra-char-scale">78%</output></label>
+                <input id="extra-char-scale" type="range" min="35" max="115" value="78">
+              </div>
+            </div>
+
+            <div class="mode-row">
+              <label class="check-row" for="extra-char-flip">
+                <input id="extra-char-flip" type="checkbox">
+                <span>Mirror Flip</span>
+              </label>
+              <label class="check-row" for="extra-char-tone">
+                <input id="extra-char-tone" type="checkbox" checked>
+                <span>Match Scene Lighting</span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- Step 4: FB / Instagram Format & Export -->
+        <section class="card" aria-labelledby="step4-heading">
+          <div class="card-head">
+            <span class="step-badge">4</span>
+            <h2 id="step4-heading">FB / Instagram Export Preset</h2>
+          </div>
+
+          <div class="preset-grid" role="radiogroup" aria-label="Social media aspect ratio">
+            <label class="preset-card">
+              <input type="radio" name="aspect-preset" value="reels_9_16" checked>
+              <span class="preset-title">9:16 Reels</span>
+              <span class="preset-sub">1080×1920 • FB/IG Reels</span>
+            </label>
+            <label class="preset-card">
+              <input type="radio" name="aspect-preset" value="youtube_16_9">
+              <span class="preset-title">16:9 YouTube</span>
+              <span class="preset-sub">1920×1080 • Full HD YT</span>
+            </label>
+            <label class="preset-card">
+              <input type="radio" name="aspect-preset" value="portrait_4_5">
+              <span class="preset-title">4:5 Feed</span>
+              <span class="preset-sub">1080×1350 • IG Feed</span>
+            </label>
+            <label class="preset-card">
+              <input type="radio" name="aspect-preset" value="square_1_1">
+              <span class="preset-title">1:1 Square</span>
+              <span class="preset-sub">1080×1080 • Classic</span>
+            </label>
+            <label class="preset-card">
+              <input type="radio" name="aspect-preset" value="original">
+              <span class="preset-title">Original</span>
+              <span class="preset-sub">Keep source size</span>
+            </label>
+          </div>
+
+          <div id="framing-row" class="field">
+            <label for="framing-mode">Vertical Framing Style</label>
+            <select id="framing-mode">
+              <option value="blur_bg" selected>Blurred Background Fill (Keeps full scene &amp; subtitles)</option>
+              <option value="center_crop">Center Zoom Crop (Full-bleed vertical)</option>
+            </select>
+          </div>
+
+          <div class="checks-stack">
+            <label class="check-row" for="ai-badge-toggle">
+              <input id="ai-badge-toggle" type="checkbox" checked>
+              <span>Add subtle "AI Face Swap" corner label (Recommended for FB/IG)</span>
+            </label>
+            <label class="check-row" for="cap-fps-toggle">
+              <input id="cap-fps-toggle" type="checkbox">
+              <span>Cap 60fps clips to 30fps for faster rendering</span>
+            </label>
+          </div>
+
+          <div class="export-actions">
+            <button id="start-swap-btn" type="button" class="btn btn-primary btn-large" disabled>
+              Generate Face-Swapped Clip
+            </button>
+            <button id="cancel-swap-btn" type="button" class="btn btn-danger" hidden>
+              Cancel
+            </button>
+          </div>
+          <p id="action-error" class="error-text" role="alert" hidden></p>
+        </section>
+      </div>
+
+      <!-- Right Column: Stage & Preview -->
+      <aside class="stage-col" aria-label="Video preview and export output">
+        <section class="card stage-card" aria-labelledby="source-stage-heading">
+          <div class="stage-head">
+            <h2 id="source-stage-heading">Source Clip Preview</h2>
+            <span id="trim-duration-pill" class="pill pill-neutral">0.0s clip</span>
+          </div>
+          <div class="video-frame">
+            <video id="source-video" controls width="640" height="360" hidden></video>
+            <div id="source-empty" class="empty-stage">
+              <p>Upload a series clip to preview and scrub trim points here.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="render-card" class="card stage-card" hidden aria-labelledby="render-stage-heading">
+          <div class="stage-head">
+            <h2 id="render-stage-heading">Rendering Progress</h2>
+            <span id="render-stats-pill" class="pill pill-accent">Starting...</span>
+          </div>
+          <div class="progress-wrap">
+            <label id="render-status-label" for="render-progress">Preparing pipeline...</label>
+            <progress id="render-progress" max="100" value="0"></progress>
+          </div>
+          <div class="live-preview-box" id="live-preview-wrap" hidden>
+            <img id="live-preview-img" src="" alt="Live swapped frame preview" width="480" height="270">
+          </div>
+        </section>
+
+        <section id="output-card" class="card stage-card" hidden aria-labelledby="output-stage-heading">
+          <div class="stage-head">
+            <h2 id="output-stage-heading">Ready for Facebook &amp; Instagram</h2>
+            <span class="pill pill-success">MP4 + Audio</span>
+          </div>
+          <div class="video-frame">
+            <video id="output-video" controls width="400" height="711"></video>
+          </div>
+          <div class="output-actions">
+            <a id="download-output-link" href="#" download class="btn btn-primary btn-large">
+              Download Reels MP4
+            </a>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>Runs 100% locally on your PC. Label AI-altered media when posting to Facebook or Instagram.</p>
+  </footer>
+
+  <dialog id="tips-dialog" class="modal" closedby="any" aria-labelledby="tips-title">
+    <div class="modal-head">
+      <h1 id="tips-title">Facebook &amp; Instagram Posting Tips</h1>
+      <form method="dialog">
+        <button type="submit" class="btn btn-ghost" aria-label="Close dialog">Close</button>
+      </form>
+    </div>
+    <ul class="tips-list">
+      <li><strong>AI Disclosure:</strong> Facebook &amp; Instagram ask creators to turn on the <em>"AI Info" / "Made with AI"</em> label when uploading realistic face-swapped clips.</li>
+      <li><strong>Best Clip Length:</strong> Keep Reels between <strong>10–45 seconds</strong> for fast rendering and higher engagement.</li>
+      <li><strong>Framing:</strong> Use <strong>Blurred Background Fill</strong> for wide 16:9 TV series clips so dialogue subjects on both sides stay visible in 9:16 Reels.</li>
+      <li><strong>Respect &amp; Consent:</strong> Use parody/creative edits responsibly—avoid misleading impersonation or non-consensual content.</li>
+    </ul>
+  </dialog>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

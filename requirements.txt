@@ -1,0 +1,15 @@
+numpy<2
+fastapi
+uvicorn[standard]
+python-multipart
+opencv-python-headless
+pillow
+imageio-ffmpeg
+huggingface-hub
+onnx==1.16.1
+onnxruntime-gpu==1.19.2
+nvidia-cublas-cu12
+nvidia-cudnn-cu12
+nvidia-cufft-cu12
+nvidia-cuda-runtime-cu12
+https://github.com/Gourieff/Assets/raw/main/Insightface/insightface-0.7.3-cp311-cp311-win_amd64.whl
